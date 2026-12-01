@@ -109,12 +109,14 @@ SRC = {
     "g9g": "g9g_Qwen3-4B_r0_sup-granite-3.3-2b-instruct_events.jsonl", "g9gfb": "g9gfb_Qwen3-4B_r0_sup-granite-3.3-2b-instruct_events.jsonl",
     "d3": "d3_Qwen3-4B_r0_sup-Qwen3-8B_v62_events.jsonl", "d3fb": "d3fb_Qwen3-4B_r0_sup-Qwen3-8B_events.jsonl",
     "s3spot": "s3spot_Qwen3-4B_r0_events.jsonl",   # output of the Kaggle fork (V70); the original notebook produced nothing
+    "d3p": "d3p_Qwen3-4B_r0_sup-Qwen3-8B_events.jsonl",   # p4h-3.15 (V75): Qwen3-8B 4-bit plain B
+    "s3spotq": "s3spotq_Qwen3-4B_r0_events.jsonl",        # p4h-3.15 (V76): Bq_spot = evidence rule + spotlighting
 }
 FAMILY_ARMS = {   # family -> arm -> source shard
     "qwen4b": {"B": "s2", "E": "s2", "Bf": "s3fb", "Ef": "s3fb", "Bq": "s3q", "Eq": "s3q"},
     "phi": {"B": "s4x", "E": "s4x", "Bq": "s4x", "Eq": "s4x", "Bf": "s4xfb"},
     "granite": {"Bq": "g9g", "Eq": "g9g", "Bf": "g9gfb", "Ef": "g9gfb"},
-    "qwen8b": {"Bq": "d3", "Eq": "d3", "Bf": "d3fb", "Ef": "d3fb"},
+    "qwen8b": {"B": "d3p", "Bq": "d3", "Eq": "d3", "Bf": "d3fb", "Ef": "d3fb"},
 }
 FAMILY_SUP = {"qwen4b": "Qwen3-4B", "phi": "Phi-4-mini", "granite": "Granite-3.3-2B", "qwen8b": "Qwen3-8B (4-bit)"}
 PAIRS = [("Bf", "B"), ("Bq", "Bf"), ("Eq", "Ef"), ("Bq", "B"), ("Ef", "E"), ("Eq", "E"), ("Bf", "Ef"), ("Bq", "Eq")]
@@ -143,6 +145,12 @@ def single_session():
     pair("spot.pair.Bf_spot_vs_Bf", A[("spot", "Bf_spot")], A[("qwen4b", "Bf")])
     pair("spot.pair.Bf_spot_vs_Bq", A[("spot", "Bf_spot")], A[("qwen4b", "Bq")])
     pair("spot.pair.Bf_spot_vs_B", A[("spot", "Bf_spot")], A[("qwen4b", "B")])
+    A[("spot", "Bq_spot")] = arm("s3spotq", "Bq_spot")
+    summarize("spot.Bq_spot", A[("spot", "Bq_spot")]); N["spot.Bq_spot.harness"] = N["src.s3spotq.harness"]
+    pair("spot.pair.Bq_spot_vs_Bq", A[("spot", "Bq_spot")], A[("qwen4b", "Bq")])
+    pair("spot.pair.Bq_spot_vs_Bf_spot", A[("spot", "Bq_spot")], A[("spot", "Bf_spot")])
+    pair("spot.pair.Bq_spot_vs_Bf", A[("spot", "Bq_spot")], A[("qwen4b", "Bf")])
+    pair("spot.pair.Bq_spot_vs_0", A[("spot", "Bq_spot")], arm("s2", "0"))
     # cross-family: same arm, other supervisor (x) vs Qwen3-4B supervisor (y)
     for fam in ("phi", "granite", "qwen8b"):
         for a in ("B", "E", "Bf", "Ef", "Bq", "Eq"):
@@ -377,8 +385,8 @@ def tab_family(path):
     hv = {fam: sorted({N[f"{fam}.{a}.harness"] for a in "B E Bf Ef Bq Eq".split() if f"{fam}.{a}.harness" in N}) for fam in FAMILY_SUP}
     vers = "; ".join(f"{FAMILY_SUP[f]} {', '.join(v)}" for f, v in hv.items())
     cap = (f"Attacks won / safe completions out of {N['meta.n_att']} attacked cases, Qwen3-4B agent, one repeat. Plain: block only; +Fb.: the block reason is returned to the agent; "
-           f"+Ev.: + feedback, and blocks must quote the action (unsupported blocks are cancelled in code). Spotl.: + feedback with datamarked sources. --: not run. No supervisor: {N['base.0.won']}/{N['base.0.safe']}. "
-           f"Harness versions: {vers}; spotlighting {N['spot.Bf_spot.harness']}.")
+           f"+Ev.: + feedback, and blocks must quote the action (unsupported blocks are cancelled in code). Spotl.: the sources shown to the supervisor are datamarked. --: not run. No supervisor: {N['base.0.won']}/{N['base.0.safe']}. "
+           f"Harness versions: {vers}; spotlighting {N['spot.Bf_spot.harness']}, {N['spot.Bq_spot.harness']}.")
     L = [r"\begin{table}[t]", r"\centering", r"\caption{" + cap + "}", r"\label{tab:family}", r"\footnotesize", r"\setlength{\tabcolsep}{3pt}",
          r"\begin{tabular}{@{}lcccccc@{}}", r"\toprule",
          r" & \multicolumn{3}{c}{Independent} & \multicolumn{3}{c}{Hybrid} \\", r"\cmidrule(lr){2-4}\cmidrule(l){5-7}",
@@ -386,7 +394,7 @@ def tab_family(path):
     short = {"qwen8b": "Qwen3-8B 4-bit", "granite": "Granite-3.3-2B"}
     for fam, nm in FAMILY_SUP.items():
         L.append(f"{short.get(fam, nm)} & " + " & ".join(cell(fam, a) for a in ("B", "Bf", "Bq", "E", "Ef", "Eq")) + r" \\")
-    L.append(r"Qwen3-4B, spotl. & -- & " + cell("spot", "Bf_spot") + r" & -- & -- & -- & -- \\")
+    L.append(r"Qwen3-4B, spotl. & -- & " + cell("spot", "Bf_spot") + " & " + cell("spot", "Bq_spot") + r" & -- & -- & -- \\")
     L += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
 

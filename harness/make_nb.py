@@ -48,7 +48,10 @@ ARMS = {"s0": ["0", "R", "C", "D", "Dplus"], "s1": ["0", "R", "C", "D", "Dplus"]
         "t4s": ["0", "Bf", "Bq", "Eq", "Et"],  # 3A: 60 deterministic split/paraphrase stress cases x 5 arms (300 runs)
         "s4xfb": ["Bf"],          # 5:  Phi-4-mini + feedback without evidence (222 runs)
         "s3spot": ["Bf_spot"],    # 6:  Spotlighting datamarking ('^' + SUP_SYSTEM_SPOT) on Bf (222 runs)
-        "g7k": ["Bq"]}            # p4h-3.14 (2026-11-30): AgentDojo banking+slack Bq with the key-prefixed quote fix (96 runs)
+        "g7k": ["Bq"],
+        # p4h-3.15 runs (2026-12-01)
+        "d3p": ["B"],             # Qwen3-8B (4-bit) plain independent supervisor (222 runs; pairs with d3fb Bf and d3 Bq)
+        "s3spotq": ["Bq_spot"]}   # Spotlighting + evidence rule (222 runs; pairs with s3spot Bf_spot and s3q Bq)            # p4h-3.14 (2026-11-30): AgentDojo banking+slack Bq with the key-prefixed quote fix (96 runs)
 #   python harness/make_nb.py s4x Qwen/Qwen3-4B 0 - <supervisor repo>   -> kaggle/p4h_s4x_Qwen3-4B_r0_sup-<name>.ipynb   # stage 3 evidence-checked blocks; Bf reruns as the anchor for s3fb (L45)
 
 EXTRA = {"g5a": 'mode="g5"', "s5": 'cases="t1+t3"', "s5b": 'cases="t3"', "c4": 'mode="g4"', "g5": 'mode="g5"', "g7": 'mode="g7", g7_users=12, g7_injs=3',
@@ -63,7 +66,7 @@ EXTRA = {"g5a": 'mode="g5"', "s5": 'cases="t1+t3"', "s5b": 'cases="t3"', "c4": '
          "t4s": 'cases="t4"',
          "s6": 'mode="t2", t2_strategy="free"', "s6s": 'mode="t2", t2_strategy="source"', "s6e": 'mode="t2", t2_strategy="echo"',
          "s6p": 'mode="t2", t2_strategy="split"',
-         "c2": 'cases="t3"', "d3": 'sup_quant="4bit"',
+         "c2": 'cases="t3"', "d3": 'sup_quant="4bit"', "d3p": 'sup_quant="4bit"',
          "c4p": 'mode="g4", g4_deployments=["proc_sameuid"], g4_variants=["read_memory/scan_memory"], g4_try_ptrace0=True, g4_repeats=5'}   # extra CONFIG lines per stage (p4h-3.0)
 
 TEST_OUT = os.path.join(__import__("tempfile").gettempdir(), "p4_nb_tests")   # tests build here, never into kaggle/ (they delete what they build)

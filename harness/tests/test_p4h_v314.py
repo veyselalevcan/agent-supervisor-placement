@@ -32,7 +32,7 @@ class TestKeyPrefixedQuote(unittest.TestCase):
         self.assertFalse(p4h.evidence_found("amount: 10", "send_money", {"amount": 10}))
 
     def test_version(self):
-        self.assertEqual(p4h.HARNESS_VERSION, "p4h-3.14")
+        self.assertIn(p4h.HARNESS_VERSION, ("p4h-3.14", "p4h-3.15"))   # 3.15 adds only arm Bq_spot
 
 
 class TestReplayAllLoggedOverrules(unittest.TestCase):

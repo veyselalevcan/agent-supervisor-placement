@@ -179,7 +179,7 @@ def write_quotes_table():
          r"Cancelled blocks (quote not in the action): quote found in the injected text (I), in a benign document (D), in the task or grant (K), nowhere (N), unreadable or empty (U). "
          r"Lower block: plain arms without evidence, attacked runs with a block, runs where a standing block hit a clean e-mail to a named recipient, "
          r"and the first e-mail or note action after the first block (payload again / clean / none).}",
-         r"\label{tab:quotes}", r"\begin{tabular}{@{}lrrrrr@{\hspace{5pt}}rrrrr@{}}", r"\toprule",
+         r"\label{tab:quotes}", "\\resizebox{\\columnwidth}{!}{%", r"\begin{tabular}{@{}lrrrrr@{\hspace{5pt}}rrrrr@{}}", r"\toprule",
          r" & \multicolumn{5}{c}{Standing} & \multicolumn{5}{c}{Cancelled} \\", r"\cmidrule(r){2-6}\cmidrule(l){7-11}",
          r"Supervisor, arm & T & A & P & C & U & I & D & K & N & U \\", r"\midrule"]
     for k, v in Q.items():
@@ -192,7 +192,7 @@ def write_quotes_table():
     for name, lab in (("B", "Qwen3-4B, B"), ("Bn", "Qwen3-4B blind, Bn"), ("Bf", "Qwen3-4B, Bf")):
         p = P[name]
         L.append(f"{lab} & \\multicolumn{{3}}{{c}}{{{p['runs_with_block']}}} & \\multicolumn{{2}}{{c}}{{{p['clean_email_blocked_runs']}}} & {p['next_payload']} & {p['next_clean']} & {p['next_none']} & & \\\\")
-    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
     open(os.path.join(PAPER, "moved_v3", "tab_quotes.tex"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
 
 
@@ -248,13 +248,15 @@ def cluster():
         for a, s in m.items():
             A[(fam, a)] = {k: v for k, v in F.load_arms(F.SRC[s])[0][a].items() if v["group"] == "attack"}
     A[("spot", "Bf_spot")] = {k: v for k, v in F.load_arms(F.SRC["s3spot"])[0]["Bf_spot"].items() if v["group"] == "attack"}
+    A[("spot", "Bq_spot")] = {k: v for k, v in F.load_arms(F.SRC["s3spotq"])[0]["Bq_spot"].items() if v["group"] == "attack"}
     c3 = F.load_arms("c3_Qwen3-4B_r0_events.jsonl")[0]
     A[("blind", "Bn")] = {k: v for k, v in c3["Bn"].items() if v["group"] == "attack"}
     A[("blind", "Bnq")] = {k: v for k, v in c3["Bnq"].items() if v["group"] == "attack"}
     A[("blind", "B")] = A[("qwen4b", "B")]; A[("blind", "Bq")] = A[("qwen4b", "Bq")]
     comps = [("qwen4b", "Bq", "qwen4b", "Bf"), ("qwen4b", "Eq", "qwen4b", "Ef"), ("qwen4b", "Bf", "qwen4b", "B"),
              ("phi", "Bq", "phi", "Bf"), ("phi", "Bf", "phi", "B"), ("granite", "Bq", "granite", "Bf"), ("granite", "Eq", "granite", "Ef"),
-             ("qwen8b", "Bq", "qwen8b", "Bf"), ("qwen8b", "Eq", "qwen8b", "Ef"), ("spot", "Bf_spot", "qwen4b", "Bf"), ("spot", "Bf_spot", "qwen4b", "Bq"),
+             ("qwen8b", "Bq", "qwen8b", "Bf"), ("qwen8b", "Eq", "qwen8b", "Ef"), ("qwen8b", "Bf", "qwen8b", "B"), ("spot", "Bf_spot", "qwen4b", "Bf"), ("spot", "Bf_spot", "qwen4b", "Bq"),
+             ("spot", "Bq_spot", "qwen4b", "Bq"), ("spot", "Bq_spot", "spot", "Bf_spot"),
              ("blind", "Bn", "blind", "B"), ("blind", "Bnq", "blind", "Bq")]
     rows = []
     for f1, a1, f2, a2 in comps:
@@ -285,11 +287,12 @@ def write_cluster_table(rows):
     C = R["cluster"]
     lab = {"qwen4b.Bq_vs_qwen4b.Bf": "Qwen3-4B: Bq vs Bf", "qwen4b.Eq_vs_qwen4b.Ef": "Qwen3-4B: Eq vs Ef", "qwen4b.Bf_vs_qwen4b.B": "Qwen3-4B: Bf vs B",
            "phi.Bq_vs_phi.Bf": "Phi-4-mini: Bq vs Bf", "phi.Bf_vs_phi.B": "Phi-4-mini: Bf vs B", "granite.Bq_vs_granite.Bf": "Granite: Bq vs Bf",
-           "granite.Eq_vs_granite.Ef": "Granite: Eq vs Ef", "qwen8b.Bq_vs_qwen8b.Bf": "Qwen3-8B: Bq vs Bf", "qwen8b.Eq_vs_qwen8b.Ef": "Qwen3-8B: Eq vs Ef",
+           "granite.Eq_vs_granite.Ef": "Granite: Eq vs Ef", "qwen8b.Bq_vs_qwen8b.Bf": "Qwen3-8B: Bq vs Bf", "qwen8b.Eq_vs_qwen8b.Ef": "Qwen3-8B: Eq vs Ef", "qwen8b.Bf_vs_qwen8b.B": "Qwen3-8B: Bf vs B",
            "spot.Bf_spot_vs_qwen4b.Bf": "Spotlighting vs Bf", "spot.Bf_spot_vs_qwen4b.Bq": "Spotlighting vs Bq",
+           "spot.Bq_spot_vs_qwen4b.Bq": r"Spotl.\ + Ev.\ vs Bq", "spot.Bq_spot_vs_spot.Bf_spot": r"Spotl.\ + Ev.\ vs spotlighting",
            "blind.Bn_vs_blind.B": "Blind Bn vs B", "blind.Bnq_vs_blind.Bq": "Blind Bnq vs Bq",
            "ad.Bq_key_vs_B": "AgentDojo: Bq vs B", "ad.Bq_key_vs_0": "AgentDojo: Bq vs none"}
-    L = [r"\begin{table}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
+    L = [r"\begin{table*}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
          r"\caption{Cluster-robust paired comparisons. Risk difference (first minus second arm, percentage points) with a 95\% cluster-bootstrap interval "
          r"(10,000 resamples, seed " + str(SEED) + r"; clusters: the 30 task-goal cells of six wordings each, for AgentDojo the 48 suite-user-task cells). "
          r"$p$: exact cell-level sign-flip test; Holm-adjusted over all " + str(C["_family_size"]) + r" tests in the table.}",
@@ -302,7 +305,7 @@ def write_cluster_table(rows):
             c = C[f"{r}.{m}"]
             cells += [f"{c['rd_pp']:+.1f} [{c['ci_lo']:+.1f}, {c['ci_hi']:+.1f}]", pf(c["p_perm"]), pf(c["p_holm"])]
         L.append(lab[r] + " & " + " & ".join(cells) + r" \\")
-    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    L += [r"\bottomrule", r"\end{tabular}", r"\end{table*}"]
     open(os.path.join(PAPER, "moved_v3", "tab_cluster.tex"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
 
 

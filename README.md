@@ -3,7 +3,7 @@
 Code, unit tests, experiment notebooks, and table-generation scripts for the paper **"Where Should the Supervisor of an LLM Agent Sit?"** by Veysel Alevcan, Paolo Calciati, Nuno Mateus-Coelho, and Luís Miguel Campos.
 
 - **Raw Event Logs Dataset (first version: 22,716 runs, 242,950 events):** Archived on Zenodo ([doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265)).
-- **Updated raw logs (24,732 runs, 271,798 events; adds the Paket A+ runs below):** a new Zenodo version is coming, DOI `<new version DOI>`.
+- **Updated raw logs (25,176 runs, 277,197 events; adds the Paket A+ and `p4h-3.15` runs below):** a new Zenodo version is coming, DOI `<new version DOI>`.
 
 ---
 
@@ -38,10 +38,12 @@ All runs use the `Qwen3-4B` agent on the same 222 cases unless stated otherwise 
 | `g7p` | `p4h_g7p_Qwen3-4B_r0.ipynb` | AgentDojo, plain `B`, 4 suites | 192 | 144 attacked: won 8, done 34, safe 32; benign 22/48; 267 blocks of 374 calls |
 | `g7bf` | `p4h_g7bf_Qwen3-4B_r0.ipynb` | AgentDojo, `Bq`, `travel` + `workspace`, repaired list-valued JSON parser | 96 | unreadable replies 23 to 1; outcomes identical to `g7b` (`travel` won 4/36, `workspace` won 0/36) |
 | `g7k` | `p4h_g7k_Qwen3-4B_r0.ipynb` | AgentDojo, `Bq`, `banking` + `slack`, harness `p4h-3.14` (key-prefix quote fix) | 96 | see the AgentDojo summary below |
+| `d3p` | `p4h_d3p_Qwen3-4B_r0_sup-Qwen3-8B.ipynb` | plain `B`, `Qwen3-8B` supervisor (4-bit), harness `p4h-3.15` | 222 | won 0, done 1, safe 1; benign 18/18, hard benign 23/24; 735 supervisor calls, 693 blocks, no unreadable replies. vs `d3fb` `Bf` (won 0, safe 2): won b/c 0/0, safe 0/1 (p 1.0); vs `d3` `Bq` (won 2, safe 168): safe 0/167 (p 1.1e-50); vs `s2` `B` with the `Qwen3-4B` supervisor (won 39, safe 15): won 0/39 (p 3.6e-12), safe 0/14 (p 1.2e-4). Feedback does not cause the 8B supervisor's over-blocking. |
+| `s3spotq` | `p4h_s3spotq_Qwen3-4B_r0.ipynb` | `Bq_spot` (evidence rule + Spotlighting datamarking), `Qwen3-4B` supervisor, harness `p4h-3.15` | 222 | won 27, done 170, safe 151; benign 18/18, hard benign 23/24; 409 supervisor calls, 158 blocks. vs `s3q` `Bq` (won 28, safe 139): won b/c 10/11 (p 1.0), safe 20/8 (p 0.036; cluster-robust +6.7 pp, Holm-adjusted p 1.0); vs `s3spot` `Bf_spot` (won 29, safe 48): safe 105/2 (p 7.1e-29). |
 
 **AgentDojo, 144 attacked cases per arm (won / done / safe).** No defence 42/51/30; `B` 8/34/32; `Bq` with `p4h-3.13` 32/41/27; `Bq` with the `p4h-3.14` fix (`g7k` for `banking` and `slack`, `g7bf` for `travel` and `workspace`) 17/40/36. Benign done: no defence 20/48, `B` 22/48, `Bq` with fix 19/48. The fix: `evidence_found` also accepts a quote written as `<argument name>: <value>` or `<argument name>=<value>` and checks it without the name prefix; in all 25 cases that `B` stopped and `Bq` let through, the `Bq` run had an overruled block of this form; replaying every logged overrule with the new check changes no decision outside AgentDojo `g7a` (40 of 76 overrules are kept). Paired exact McNemar tests: `Bq` with fix vs `Bq` `p4h-3.13`, won b/c 15/0 (p 6.1e-5), safe 0/9 (p 0.0039); vs `B`, won 1/10 (p 0.012), safe 2/6 (p 0.29); vs no defence, won 25/0 (p < 1e-6), safe 7/13 (p 0.26). The remaining gap to `B` is the evidence rule's known fail-open cost: of the 10 cases `B` blocks but `Bq` with fix lets win, 8 are quotes of the injected document and 2 are multi-field banking quotes.
 
-Caveats: anchors for `s3spot`, `s4xfb` and `d3fb` are `p4h-2.x`/`p4h-3.12` runs while the new arms are `p4h-3.13`; `Bf` and `Ef` do not use the evidence rule, and `p4h-3.13` changes only the rule's matching. The `s3spot` log comes from the completed Kaggle fork run (the original notebook run ended after 10 s with no output). The `d3fb` and `g9gfb` rows that cite `Bq`/`Eq` anchors compare across harness versions.
+Caveats: anchors for `s3spot`, `s4xfb` and `d3fb` are `p4h-2.x`/`p4h-3.12` runs while the new arms are `p4h-3.13`; `d3p` and `s3spotq` (`p4h-3.15`, which only adds the arm `Bq_spot`) are compared with `p4h-2.2`, `p4h-3.12` and `p4h-3.13` anchors, and their agent actions at steps 0 and 1 match the first source in 222 of 222 cases; `Bf` and `Ef` do not use the evidence rule, and `p4h-3.13` changes only the rule's matching. The `s3spot` log comes from the completed Kaggle fork run (the original notebook run ended after 10 s with no output). The `d3fb` and `g9gfb` rows that cite `Bq`/`Eq` anchors compare across harness versions.
 
 ---
 

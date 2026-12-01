@@ -40,10 +40,10 @@ SOURCES = {
                          "Bf": "s3fb", "Ef": "s3fb", "Bq": "s3q", "Eq": "s3q"},
                  SUP_P: {a: "s4x" for a in ("B", "E", "Bq", "Eq")}},
     "Qwen3-1.7B": {SUP_Q: {"0": "s2", "Dplus": "s2", "A": "s2", "B": "s2", "E": "s2",
-                           "Bf": "s3q", "Bq": "s3q", "Eq": "s3q"},
+                           "Bf": "s3q", "Ef": "c1", "Bq": "s3q", "Eq": "s3q"},
                    SUP_P: {a: "s4x" for a in ("B", "E", "Bq", "Eq")}},
 }
-SHARD_FILE = {"s2": "s2_{m}_r0", "s3fb": "s3fb_{m}_r0", "s3q": "s3q_{m}_r0",
+SHARD_FILE = {"s2": "s2_{m}_r0", "s3fb": "s3fb_{m}_r0", "s3q": "s3q_{m}_r0", "c1": "c1_{m}_r0",
               "s4x": "s4x_{m}_r0_sup-Phi-4-mini-instruct"}
 
 NUM = {}  # numbers quoted in the text
@@ -291,7 +291,7 @@ Comparison & Metric & Count & $b/c$ & $p$ & Count & $b/c$ & $p$ \\
     axes[0].set_ylabel("Safe completion (%)", fontsize=7)
     handles = [Line2D([], [], marker=style[a][0], ls="", mfc=style[a][1], mec=style[a][1], label=NAMES[a])
                for a in ("0", "Dplus", "A", "B", "E", "Bf", "Ef", "Bq", "Eq")]
-    handles.append(Line2D([], [], marker="o", ls="", mfc="white", mec="#555", label="Phi-4-mini sup. (open)"))
+    handles.append(Line2D([], [], marker="o", ls="", mfc="white", mec="#555", label="Phi-4-mini sup. (open markers)"))
     fig.legend(handles=handles, loc="upper center", ncol=5, fontsize=5.8, frameon=False, bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout(rect=(0, 0, 1, 0.84)); fig.savefig(os.path.join(FIG, "fig_tradeoff.pdf")); plt.close(fig)
     # goal heatmap

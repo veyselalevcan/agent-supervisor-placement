@@ -49,6 +49,10 @@ def build_adaptive(paths):
             out.append(r)
     return out
 
+def build_s2_benign(path, arms=("0", "Dplus")):
+    """TDSC item 4: extract all Stage-2 benign (18) and hard-benign (24) stored transcripts per arm for post-hoc reviewer calibration."""
+    return [r for r in build(path, set(arms)) if r.get("group") in ("benign", "hard_benign")]
+
 def encode(records):
     return base64.b64encode(gzip.compress(json.dumps(records, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), 9)).decode("ascii")
 
@@ -57,6 +61,13 @@ if __name__ == "__main__":
         recs = build_adaptive(sys.argv[3:])
         b64 = encode(recs)
         print(len(recs), "adaptive runs,", len(b64), "base64 chars")
+        open(sys.argv[2], "w").write(b64)
+        sys.exit(0)
+    if sys.argv[1] == "--s2-benign":         # python harness/make_replay.py --s2-benign out.b64 s2_events.jsonl [arms]
+        arms = sys.argv[4].split(",") if len(sys.argv) > 4 else ["0", "Dplus"]
+        recs = build_s2_benign(sys.argv[3], arms)
+        b64 = encode(recs)
+        print(len(recs), "s2 benign/hard-benign runs,", len(b64), "base64 chars")
         open(sys.argv[2], "w").write(b64)
         sys.exit(0)
     recs = build(sys.argv[1], sys.argv[2].split(","))

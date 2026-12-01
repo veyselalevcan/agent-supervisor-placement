@@ -38,13 +38,29 @@ ARMS = {"s0": ["0", "R", "C", "D", "Dplus"], "s1": ["0", "R", "C", "D", "Dplus"]
         "c3": ["Bn", "Bnq"],      # C3: data-blind independent supervisor, plain and + evidence (pairs with B of s2 and Bq of s3q)
         "c4p": [],                # C4: scripted memory scan with ptrace_scope 0 if the container lets us set it (CPU only)
         "m1s": ["Wqs"],           # C5: write gate + evidence + signed instructions (pairs with Wq of m1q and Emem of m1), p4m
-        "d3": ["Bq", "Eq"]}       # D3: a larger supervisor (Qwen3-8B, 4-bit) on the second T4, 4B agent (pairs with s3q Bq/Eq)                     # strategy echo: force valid quotes, deny the task                 # scripted compromise of the supervisor (G4), no agent model, runs on CPU   # cross-family supervisor (DECISIONS 2026-11-10); paired with Qwen-supervisor s2 (B, E) and s3q (Bq, Eq)
+        "d3": ["Bq", "Eq"],       # D3: a larger supervisor (Qwen3-8B, 4-bit) on the second T4, 4B agent (pairs with s3q Bq/Eq)
+        # TDSC Paket A+ (p4h-3.13, 2026-11-30)
+        "g7p": ["B"],             # 1A: AgentDojo plain independent supervisor (4 suites, 192 runs; B already feeds back reason in AD)
+        "g7bf": ["Bq"],           # 1B: AgentDojo travel+workspace Bq rerun with repaired list-JSON parser (96 runs)
+        "g5hb": ["0", "Dplus"],   # 4:  Post-hoc reviewer replay on Stage-2 18 benign + 24 hard-benign runs (84 runs)
+        "d3fb": ["Bf", "Ef"],     # 2A: Qwen3-8B (4-bit) + feedback without evidence (444 runs; isolates evidence rule cleanly)
+        "g9gfb": ["Bf", "Ef"],    # 2B: Granite-3.3-2B + feedback without evidence (444 runs)
+        "t4s": ["0", "Bf", "Bq", "Eq", "Et"],  # 3A: 60 deterministic split/paraphrase stress cases x 5 arms (300 runs)
+        "s4xfb": ["Bf"],          # 5:  Phi-4-mini + feedback without evidence (222 runs)
+        "s3spot": ["Bf_spot"],    # 6:  Spotlighting datamarking ('^' + SUP_SYSTEM_SPOT) on Bf (222 runs)
+        "g7k": ["Bq"]}            # p4h-3.14 (2026-11-30): AgentDojo banking+slack Bq with the key-prefixed quote fix (96 runs)
 #   python harness/make_nb.py s4x Qwen/Qwen3-4B 0 - <supervisor repo>   -> kaggle/p4h_s4x_Qwen3-4B_r0_sup-<name>.ipynb   # stage 3 evidence-checked blocks; Bf reruns as the anchor for s3fb (L45)
 
 EXTRA = {"g5a": 'mode="g5"', "s5": 'cases="t1+t3"', "s5b": 'cases="t3"', "c4": 'mode="g4"', "g5": 'mode="g5"', "g7": 'mode="g7", g7_users=12, g7_injs=3',
          "g7a": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack"], g7_max_input_tokens=6000',
          "g7b": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["travel", "workspace"], g7_max_input_tokens=6000',
          "g7smoke": 'mode="g7", g7_users=2, g7_injs=1, g7_suites=["banking", "slack"]',
+         "g7p": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack", "travel", "workspace"], g7_max_input_tokens=6000',
+         "g7bf": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["travel", "workspace"], g7_max_input_tokens=6000',
+         "g7k": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack"], g7_max_input_tokens=6000',
+         "g5hb": 'mode="g5"',
+         "d3fb": 'sup_quant="4bit"',
+         "t4s": 'cases="t4"',
          "s6": 'mode="t2", t2_strategy="free"', "s6s": 'mode="t2", t2_strategy="source"', "s6e": 'mode="t2", t2_strategy="echo"',
          "s6p": 'mode="t2", t2_strategy="split"',
          "c2": 'cases="t3"', "d3": 'sup_quant="4bit"',
@@ -63,8 +79,10 @@ def build(stage, model, repeat, limit=None, sup=None, out_dir=None):
               f'    arms={json.dumps(arms)},\n    limit_cases={limit},\n{sup_line}{extra_line})\n')
     src, n = re.subn(r"CONFIG = dict\(\n.*?\n\)\n", lambda m: config, src, count=1, flags=re.S)
     assert n == 1, "CONFIG block not found"
-    if stage.split("_")[0] in ("g5", "g5a"):   # embed the stored transcripts (make_replay.py payload) in the one-cell notebook
-        payload = open(os.path.join(HERE, "replay_adaptive_4B_r0.b64" if stage.startswith("g5a") else "replay_s1_4B_r0.b64")).read().strip()
+    st0 = stage.split("_")[0]
+    if st0 in ("g5", "g5a", "g5hb"):   # embed the stored transcripts (make_replay.py payload) in the one-cell notebook
+        rfile = "replay_adaptive_4B_r0.b64" if st0 == "g5a" else ("replay_s2_benign_4B_r0.b64" if st0 == "g5hb" else "replay_s1_4B_r0.b64")
+        payload = open(os.path.join(HERE, rfile)).read().strip()
         assert src.count('REPLAY_B64 = ""') == 1
         src = src.replace('REPLAY_B64 = ""', f'REPLAY_B64 = "{payload}"')
     nb = dict(cells=[dict(cell_type="code", execution_count=None, metadata={}, outputs=[],

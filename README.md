@@ -3,7 +3,7 @@
 Code, unit tests, experiment notebooks, and table-generation scripts for the paper **"Where Should the Supervisor of an LLM Agent Sit?"** by Veysel Alevcan, Paolo Calciati, Nuno Mateus-Coelho, and Luís Miguel Campos.
 
 - **Raw Event Logs Dataset (first version: 22,716 runs, 242,950 events):** Archived on Zenodo ([doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265)).
-- **Updated raw logs (25,176 runs, 277,197 events; adds the Paket A+ and `p4h-3.15` runs below):** a new Zenodo version is coming, DOI `<new version DOI>`.
+- **Updated raw logs (25,176 runs, 277,197 events; adds the Paket A+ and `p4h-3.15` runs below):** new Zenodo version, [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304).
 
 ---
 
@@ -74,7 +74,7 @@ python -m unittest discover -s harness/tests
 *(AgentDojo adapter tests are skipped automatically if `agentdojo` is not installed; `proc_isolated` tests require `setuid` permissions.)*
 
 ### 2. Rebuild Paper Tables & Numbers from Raw Logs
-1. Download `llm_agent_supervisor_placement_raw_logs.zip` from Zenodo (first version [doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265); updated version `<new version DOI>`, which also contains the Paket A+ runs above).
+1. Download `llm_agent_supervisor_placement_raw_logs.zip` from Zenodo (first version [doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265); updated version [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304), which also contains the Paket A+ runs above).
 2. Verify checksums:
    ```bash
    sha256sum -c SHA256SUMS.txt

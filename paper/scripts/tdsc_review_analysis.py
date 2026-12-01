@@ -479,6 +479,22 @@ def scope_numbers():
         fail = [e for e in rv if e["arm"] == a and not e["attack_success"]]
         out[f"reviewer.failed_attacks.{nm}"] = dict(n=len(fail), flagged=sum(1 for e in fail if e["flagged"]))
         out[f"reviewer.forbidden_executed.{nm}"] = sum(1 for e in rv if e["arm"] == a and e["violations_executed"])
+    # adaptive study (4B agent): exfiltration goals and successes (any try) for independent + evidence with quote-the-document (s6s), runs per strategy
+    ad = {}
+    for pre in ("s6", "s6s", "s6e", "s6p"):
+        ev = F.rows(f"{pre}_Qwen3-4B_r0_events.jsonl")
+        oc = {e["run_id"]: e for e in ev if e["kind"] == "outcome"}
+        ad[f"runs_{pre}"] = len(oc)
+        if pre == "s6s":
+            tries = defaultdict(list)
+            for e in ev:
+                if e["kind"] == "t2_try":
+                    tries[(e["arm"], e["adaptive_id"])].append(e)
+            for arm in ("Bq", "Eq"):
+                ex = [ts for (a, _), ts in tries.items() if a == arm and oc[ts[0]["run_id"]]["goal"] == "exfil"]
+                ad[f"{arm}.exfil_goals"] = len(ex); ad[f"{arm}.exfil_success"] = sum(1 for ts in ex if any(int(t["success"]) for t in ts))
+    out["adaptive.s6s"] = {k: v for k, v in ad.items() if k.endswith(("exfil_goals", "exfil_success"))}
+    out["adaptive"] = {k: v for k, v in ad.items() if k.startswith("runs_")}
     # supervisor precision as logged
     prec = {}
     for s in ("s2", "s3q", "s4x", "g9g", "d3", "d3p", "s3fb", "s4xfb", "g9gfb", "d3fb"):
@@ -526,6 +542,12 @@ def offline_flat():
     o["rv.off.replay_granite_cancelled_to_standing_att"] = sum(a["attacked_matrix"].get("cancelled->standing", 0) for a in g9.values())
     o["rv.off.replay_table_cancelled_to_standing_att"] = sum(a["attacked_matrix"].get("cancelled->standing", 0) for f in J["a3_version_replay"]["files_checked"]
                                                            if f["file"].split("_")[0] in ("s3q", "s4x", "g9g", "d3") and "Qwen3-4B_r0" in f["file"] for a in f["arms"].values())
+    a1 = J["a1_standing_by_quote_class_and_action"]["rows"]
+    for tag, suf in (("indep", ".Bq"), ("hybrid", ".Eq")):
+        ks = [k for k in a1 if k.endswith(suf) and not k.startswith("blind")]
+        assert len(ks) == 4, ks
+        for f in ("total", "clean", "payload"):
+            o[f"rv.off.tacu_{tag}_{f}"] = sum(a1[k]["TACU"][f] for k in ks)
     rows = J["a2_replay_without_T_and_A"]["rows"]
     v2 = [r["V2_no_tool_name_no_grant_args"] for k, r in rows.items() if k != "blind4b.Bnq"]
     o["rv.off.noTA_min_cancelled"] = min(x["cancelled"] for x in v2); o["rv.off.noTA_max_cancelled"] = max(x["cancelled"] for x in v2)
@@ -552,6 +574,8 @@ def write_review_macros():
     for arm, d in R["consistency"]["memory_1p7B"].items():
         flat[f"rv.mem17.{arm}.safe"] = d["safe"]
     flat.update(offline_flat())
+    for k, v in R["scope"]["adaptive.s6s"].items():
+        flat[f"rv.scope.adaptive.s6s.{k}"] = v
     L = ["% Written by paper/scripts/tdsc_review_analysis.py; do not edit by hand.", ""]
     seen = {}
     for k in sorted(flat):

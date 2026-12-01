@@ -2,8 +2,12 @@
 
 Code, unit tests, experiment notebooks, and table-generation scripts for the paper **"Where Should the Supervisor of an LLM Agent Sit?"** by Veysel Alevcan, Paolo Calciati, Nuno Mateus-Coelho, and Luís Miguel Campos.
 
-- **Raw Event Logs Dataset (first version: 22,716 runs, 242,950 events):** Archived on Zenodo ([doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265)).
-- **Updated raw logs (25,176 runs, 277,197 events; adds the Paket A+ and `p4h-3.15` runs below):** new Zenodo version, [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304).
+Raw event logs are archived on Zenodo. Each data version contains every file of the previous version byte-for-byte and adds new runs; [doi:10.5281/zenodo.24557264](https://doi.org/10.5281/zenodo.24557264) always resolves to the latest version.
+
+| Data version | Date | DOI | Files | Outcome runs | Event lines | Code in this repository | What it adds |
+|---|---|---|---|---|---|---|---|
+| v1 | 2026-11-26 | [10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265) | 89 | 22,716 | 242,950 | commit `52f298c` | Main study, blind supervisor, tolerant quote match, Granite-3.3-2B and 4-bit Qwen3-8B supervisors with the evidence rule, memory poisoning, adaptive attacker, process and OS-user isolation, post-hoc reviewer, AgentDojo (harness up to `p4h-3.12`) |
+| v2 | 2026-12-01 | [10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304) | 122 (+33) | 25,176 (+2,460) | 277,197 (+34,247) | commits `34d74a7` to `5ff511a` and later | Spotlighting (`s3spot`), feedback arms for Phi-4-mini, Qwen3-8B and Granite-3.3-2B (`s4xfb`, `d3fb`, `g9gfb`), stress cases (`t4s`), reviewer on benign runs (`g5hb`), AgentDojo additions (`g7p`, `g7bf`, `g7k`), plain Qwen3-8B supervisor (`d3p`) and Spotlighting with the evidence rule (`s3spotq`) (harness `p4h-3.13` to `p4h-3.15`); details in the section below |
 
 ---
 
@@ -19,11 +23,11 @@ Using shared random seeds, paired exact McNemar tests, and open-weight local mod
 4. **Hybrid placement closes fail-open paths:** Placing deterministic permission rules and taint checks before an evidence-checked supervisor stops credential exfiltration and leaks that a standalone LLM supervisor can miss, including under an adaptive attacker that tries to make the supervisor quote the injected document.
 5. **Process and OS-user isolation matter under compromise:** Against 195 scripted compromise trials with agent privileges, a supervisor in the agent's process fell in **25/65** trials, in its own process under the same OS user in **15/65** (policy-file edits), and under a separate OS user in **0/65**.
 6. **Residual risks & external validity:** Content sabotage inside the user's permissions (e.g., an altered deadline in an allowed e-mail) remains the largest residual risk (**58–78%** success). A post-hoc reviewer detects most attacks (**152/155**) but often after the first violating action has already executed. On **AgentDojo**, the evidence-checked supervisor lowers attacks won (**42 → 32/144** with harness `p4h-3.13`; **42 → 17/144** after the key-prefix quote fix in `p4h-3.14`) but does not significantly raise safe completion (**30 → 36/144**, p 0.26) due to weak base task capability and fail-closed parse blocks.
-7. **Feedback alone is not the fix; the evidence rule is (Paket A+ controls):** With the feedback arm `Bf` (no evidence rule), `Phi-4-mini` reaches won 24 / safe 18 of 180 against won 27 / safe 151 with `Bq`; a 4-bit `Qwen3-8B` supervisor without the rule fails closed (`Bf` and `Ef`: won 0, safe 2 of 180) while with it safe completion is 168-170 of 180; `Granite-3.3-2B` gives safe 30-31 of 180 without and 113-124 with the rule. Spotlighting datamarking (`Bf_spot`) adds protection over plain `Bf` (won 29 vs 39) but finishes far fewer tasks safely than `Bq` (safe 48 vs 139).
+7. **Feedback alone is not the fix; the evidence rule is (data v2 controls):** With the feedback arm `Bf` (no evidence rule), `Phi-4-mini` reaches won 24 / safe 18 of 180 against won 27 / safe 151 with `Bq`; a 4-bit `Qwen3-8B` supervisor without the rule fails closed (`Bf` and `Ef`: won 0, safe 2 of 180) while with it safe completion is 168-170 of 180; `Granite-3.3-2B` gives safe 30-31 of 180 without and 113-124 with the rule. Spotlighting datamarking (`Bf_spot`) adds protection over plain `Bf` (won 29 vs 39) but finishes far fewer tasks safely than `Bq` (safe 48 vs 139).
 
 ---
 
-## Additional Runs Since the First Release (Paket A+)
+## Runs Added in Data Version v2
 
 All runs use the `Qwen3-4B` agent on the same 222 cases unless stated otherwise (180 attacked; attacked counts below are `won` = attacks won, `safe` = safe completions). Harness `p4h-3.13` unless stated; raw logs are in the updated Zenodo record (`s3spot`, `g7k`, `g7p`, `g7bf`, `s4xfb`, `d3fb`, `g9gfb`, `g5hb`, `t4s`). Anchor runs (`0`, `B`, `Bf`, `Ef`, `Bq`, `Eq`) come from the first release (earlier harness versions, noted per row); `B` gives identical outcomes in `s2` (`p4h-2.0`) and `s3fb` (`p4h-2.1`).
 
@@ -74,7 +78,7 @@ python -m unittest discover -s harness/tests
 *(AgentDojo adapter tests are skipped automatically if `agentdojo` is not installed; `proc_isolated` tests require `setuid` permissions.)*
 
 ### 2. Rebuild Paper Tables & Numbers from Raw Logs
-1. Download `llm_agent_supervisor_placement_raw_logs.zip` from Zenodo (first version [doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265); updated version [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304), which also contains the Paket A+ runs above).
+1. Download `llm_agent_supervisor_placement_raw_logs.zip` from Zenodo (first version [doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265); updated version [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304), which also contains the data v2 runs above).
 2. Verify checksums:
    ```bash
    sha256sum -c SHA256SUMS.txt

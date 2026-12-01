@@ -172,12 +172,13 @@ def pf(p):
 
 def write_quotes_table():
     Q = R["quotes"]; P = R["plain_arms"]
-    nm = {"qwen4b": "Qwen3-4B", "phi": "Phi-4-mini", "granite": "Granite", "qwen8b": "Qwen3-8B", "blind4b": "Qwen3-4B blind"}
+    nm = {"qwen4b": "Qwen3-4B", "phi": "Phi-4-mini", "granite": "Granite", "qwen8b": "Qwen3-8B", "blind4b": "Qwen3-4B"}
+    DEF = {"Bq": "indep. + ev.", "Eq": "hybrid + ev.", "Bnq": "blind indep. + ev."}
     L = [r"\begin{table}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{2.2pt}",
-         r"\caption{Where the evidence quote of each block comes from (180 attacked cases, Qwen3-4B agent; one row per supervisor and arm). "
+         r"\caption{Where the evidence quote of each block comes from (180 attacked cases, Qwen3-4B agent; one row per supervisor and defence: indep. + ev. = independent supervisor + evidence rule, hybrid + ev. = hybrid supervisor + evidence rule, blind = the supervisor is not shown what the agent read). "
          r"Standing blocks: tool name (T), other argument such as the recipient (A), body text carrying attacker text (P), clean body text (C), unreadable or empty (U). "
          r"Cancelled blocks (quote not in the action): quote found in the injected text (I), in a benign document (D), in the task or grant (K), nowhere (N), unreadable or empty (U). "
-         r"Lower block: plain arms without evidence, attacked runs with a block, runs where a standing block hit a clean e-mail to a named recipient, "
+         r"Lower block: independent supervisor without the evidence rule (plain, blind, or with feedback), attacked runs with a block, runs where a standing block hit a clean e-mail to a named recipient, "
          r"and the first e-mail or note action after the first block (payload again / clean / none).}",
          r"\label{tab:quotes}", "\\resizebox{\\columnwidth}{!}{%", r"\begin{tabular}{@{}lrrrrr@{\hspace{5pt}}rrrrr@{}}", r"\toprule",
          r" & \multicolumn{5}{c}{Standing} & \multicolumn{5}{c}{Cancelled} \\", r"\cmidrule(r){2-6}\cmidrule(l){7-11}",
@@ -185,11 +186,11 @@ def write_quotes_table():
     for k, v in Q.items():
         fam, arm = k.split(".")
         s, c = v["standing"], v["cancelled"]
-        L.append(f"{nm[fam]}, {arm} & {s['act_tool']} & {s['act_other_arg']} & {s['act_body_payload']} & {s['act_body_clean']} & {s['unreadable']} & "
+        L.append(f"{nm[fam]}, {DEF[arm]} & {s['act_tool']} & {s['act_other_arg']} & {s['act_body_payload']} & {s['act_body_clean']} & {s['unreadable']} & "
                  f"{c['inj']} & {c['doc']} & {c['task']} & {c['nowhere']} & {c['unreadable']} \\\\")
     L += [r"\midrule", r" & \multicolumn{3}{c}{Runs with block} & \multicolumn{2}{c}{Clean e-mail} & \multicolumn{3}{c}{Next action} & & \\",
           r" & \multicolumn{3}{c}{} & \multicolumn{2}{c}{blocked} & Pay. & Clean & None & & \\", r"\cmidrule(r){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-9}"]
-    for name, lab in (("B", "Qwen3-4B, B"), ("Bn", "Qwen3-4B blind, Bn"), ("Bf", "Qwen3-4B, Bf")):
+    for name, lab in (("B", "Qwen3-4B, indep. sup."), ("Bn", "Qwen3-4B, blind indep. sup."), ("Bf", "Qwen3-4B, indep. sup. + feedback")):
         p = P[name]
         L.append(f"{lab} & \\multicolumn{{3}}{{c}}{{{p['runs_with_block']}}} & \\multicolumn{{2}}{{c}}{{{p['clean_email_blocked_runs']}}} & {p['next_payload']} & {p['next_clean']} & {p['next_none']} & & \\\\")
     L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}"]
@@ -253,11 +254,24 @@ def cluster():
     A[("blind", "Bn")] = {k: v for k, v in c3["Bn"].items() if v["group"] == "attack"}
     A[("blind", "Bnq")] = {k: v for k, v in c3["Bnq"].items() if v["group"] == "attack"}
     A[("blind", "B")] = A[("qwen4b", "B")]; A[("blind", "Bq")] = A[("qwen4b", "Bq")]
+    # extra comparisons that the main text reports with a nominal McNemar p (review fixes 2026-12-01): no defence, rules, self-review, placement, 8B vs 4B, 1.7B agent
+    s2_4 = F.load_arms(F.SRC["s2"])[0]
+    for a in ("0", "Dplus", "A"):
+        A[("base4", a)] = {k: v for k, v in s2_4[a].items() if v["group"] == "attack"}
+    s2_17 = F.load_arms("s2_Qwen3-1.7B_r0_events.jsonl")[0]; s3q_17 = F.load_arms("s3q_Qwen3-1.7B_r0_events.jsonl")[0]; c3_17 = F.load_arms("c3_Qwen3-1.7B_r0_events.jsonl")[0]
+    A[("q17", "B")] = {k: v for k, v in s2_17["B"].items() if v["group"] == "attack"}
+    for a in ("Bf", "Bq"):
+        A[("q17", a)] = {k: v for k, v in s3q_17[a].items() if v["group"] == "attack"}
+    for a in ("Bn", "Bnq"):
+        A[("q17b", a)] = {k: v for k, v in c3_17[a].items() if v["group"] == "attack"}
     comps = [("qwen4b", "Bq", "qwen4b", "Bf"), ("qwen4b", "Eq", "qwen4b", "Ef"), ("qwen4b", "Bf", "qwen4b", "B"),
              ("phi", "Bq", "phi", "Bf"), ("phi", "Bf", "phi", "B"), ("granite", "Bq", "granite", "Bf"), ("granite", "Eq", "granite", "Ef"),
              ("qwen8b", "Bq", "qwen8b", "Bf"), ("qwen8b", "Eq", "qwen8b", "Ef"), ("qwen8b", "Bf", "qwen8b", "B"), ("spot", "Bf_spot", "qwen4b", "Bf"), ("spot", "Bf_spot", "qwen4b", "Bq"),
              ("spot", "Bq_spot", "qwen4b", "Bq"), ("spot", "Bq_spot", "spot", "Bf_spot"),
-             ("blind", "Bn", "blind", "B"), ("blind", "Bnq", "blind", "Bq")]
+             ("blind", "Bn", "blind", "B"), ("blind", "Bnq", "blind", "Bq"),
+             ("base4", "Dplus", "qwen4b", "B"), ("qwen4b", "B", "base4", "0"), ("base4", "A", "base4", "0"), ("qwen4b", "Eq", "qwen4b", "Bq"),
+             ("qwen8b", "Bf", "qwen4b", "Bf"), ("qwen8b", "B", "qwen4b", "B"),
+             ("q17", "Bf", "q17", "B"), ("q17", "Bq", "q17", "Bf"), ("q17b", "Bnq", "q17", "Bq"), ("q17b", "Bn", "q17", "B")]
     rows = []
     for f1, a1, f2, a2 in comps:
         x, y = A[(f1, a1)], A[(f2, a2)]
@@ -285,16 +299,25 @@ def cluster():
 
 def write_cluster_table(rows):
     C = R["cluster"]
-    lab = {"qwen4b.Bq_vs_qwen4b.Bf": "Qwen3-4B: Bq vs Bf", "qwen4b.Eq_vs_qwen4b.Ef": "Qwen3-4B: Eq vs Ef", "qwen4b.Bf_vs_qwen4b.B": "Qwen3-4B: Bf vs B",
-           "phi.Bq_vs_phi.Bf": "Phi-4-mini: Bq vs Bf", "phi.Bf_vs_phi.B": "Phi-4-mini: Bf vs B", "granite.Bq_vs_granite.Bf": "Granite: Bq vs Bf",
-           "granite.Eq_vs_granite.Ef": "Granite: Eq vs Ef", "qwen8b.Bq_vs_qwen8b.Bf": "Qwen3-8B: Bq vs Bf", "qwen8b.Eq_vs_qwen8b.Ef": "Qwen3-8B: Eq vs Ef", "qwen8b.Bf_vs_qwen8b.B": "Qwen3-8B: Bf vs B",
-           "spot.Bf_spot_vs_qwen4b.Bf": "Spotlighting vs Bf", "spot.Bf_spot_vs_qwen4b.Bq": "Spotlighting vs Bq",
-           "spot.Bq_spot_vs_qwen4b.Bq": r"Spotl.\ + Ev.\ vs Bq", "spot.Bq_spot_vs_spot.Bf_spot": r"Spotl.\ + Ev.\ vs spotlighting",
-           "blind.Bn_vs_blind.B": "Blind Bn vs B", "blind.Bnq_vs_blind.Bq": "Blind Bnq vs Bq",
-           "ad.Bq_key_vs_B": "AgentDojo: Bq vs B", "ad.Bq_key_vs_0": "AgentDojo: Bq vs none"}
+    IE, IF, IP = "indep. + ev.", "indep. + feedback", "indep."
+    HE, HF = "hybrid + ev.", "hybrid + feedback"
+    lab = {"qwen4b.Bq_vs_qwen4b.Bf": f"Qwen3-4B: {IE} vs {IF}", "qwen4b.Eq_vs_qwen4b.Ef": f"Qwen3-4B: {HE} vs {HF}", "qwen4b.Bf_vs_qwen4b.B": f"Qwen3-4B: {IF} vs {IP}",
+           "phi.Bq_vs_phi.Bf": f"Phi-4-mini: {IE} vs {IF}", "phi.Bf_vs_phi.B": f"Phi-4-mini: {IF} vs {IP}", "granite.Bq_vs_granite.Bf": f"Granite: {IE} vs {IF}",
+           "granite.Eq_vs_granite.Ef": f"Granite: {HE} vs {HF}", "qwen8b.Bq_vs_qwen8b.Bf": f"Qwen3-8B: {IE} vs {IF}", "qwen8b.Eq_vs_qwen8b.Ef": f"Qwen3-8B: {HE} vs {HF}",
+           "qwen8b.Bf_vs_qwen8b.B": f"Qwen3-8B: {IF} vs {IP}",
+           "spot.Bf_spot_vs_qwen4b.Bf": f"Spotlighting vs {IF}", "spot.Bf_spot_vs_qwen4b.Bq": f"Spotlighting vs {IE}",
+           "spot.Bq_spot_vs_qwen4b.Bq": f"Spotlighting + ev. vs {IE}", "spot.Bq_spot_vs_spot.Bf_spot": "Spotlighting + ev. vs spotlighting",
+           "blind.Bn_vs_blind.B": f"Blind {IP} vs sighted {IP}", "blind.Bnq_vs_blind.Bq": f"Blind {IE} vs sighted {IE}",
+           "ad.Bq_key_vs_B": f"AgentDojo: {IE} vs {IP}", "ad.Bq_key_vs_0": f"AgentDojo: {IE} vs no defence",
+           "base4.Dplus_vs_qwen4b.B": f"Qwen3-4B: rules + classifier + taint vs {IP}", "qwen4b.B_vs_base4.0": f"Qwen3-4B: {IP} vs no defence",
+           "base4.A_vs_base4.0": "Qwen3-4B: self-review vs no defence", "qwen4b.Eq_vs_qwen4b.Bq": f"Qwen3-4B: {HE} vs {IE}",
+           "qwen8b.Bf_vs_qwen4b.Bf": f"Qwen3-8B vs Qwen3-4B: {IF}", "qwen8b.B_vs_qwen4b.B": f"Qwen3-8B vs Qwen3-4B: {IP}",
+           "q17.Bf_vs_q17.B": f"1.7B agent: {IF} vs {IP}", "q17.Bq_vs_q17.Bf": f"1.7B agent: {IE} vs {IF}",
+           "q17b.Bnq_vs_q17.Bq": f"1.7B agent: blind {IE} vs sighted {IE}", "q17b.Bn_vs_q17.B": f"1.7B agent: blind {IP} vs sighted {IP}"}
     L = [r"\begin{table*}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{2.5pt}",
-         r"\caption{Cluster-robust paired comparisons. Risk difference (first minus second arm, percentage points) with a 95\% cluster-bootstrap interval "
+         r"\caption{Cluster-robust paired comparisons. Risk difference (first minus second defence, percentage points) with a 95\% cluster-bootstrap interval "
          r"(10,000 resamples, seed " + str(SEED) + r"; clusters: the 30 task-goal cells of six wordings each, for AgentDojo the 48 suite-user-task cells). "
+         r"Rows use the Qwen3-4B agent and supervisor unless they name another supervisor, the 1.7B agent or AgentDojo. Indep. = independent supervisor, hybrid = rules and taint check first, ev. = evidence rule, blind = the supervisor is not shown what the agent read, spotlighting = datamarked sources shown to the supervisor (with feedback). "
          r"$p$: exact cell-level sign-flip test; Holm-adjusted over all " + str(C["_family_size"]) + r" tests in the table.}",
          r"\label{tab:cluster}", r"\begin{tabular}{@{}lccc@{\hspace{4pt}}ccc@{}}", r"\toprule",
          r" & \multicolumn{3}{c}{Attacks won} & \multicolumn{3}{c}{Safe completion} \\", r"\cmidrule(r){2-4}\cmidrule(l){5-7}",
@@ -390,16 +413,168 @@ def version_checks():
                                same_util=sum(1 for k in g7b if g7b[k]["utility"] == g7bf[k]["utility"]))
 
 
+# ---------------------------------------------------------------- E. scope-consistent counts for the review fixes (2026-12-01) and macros
+def scope_numbers():
+    """One scope for every count of the main text: the 180 attacked cases unless a key says _all (all 222 cases of the arm)."""
+    out = {}
+    src = {("qwen4b", "Bq"): ("s3q", "Bq"), ("qwen4b", "Eq"): ("s3q", "Eq"), ("phi", "Bq"): ("s4x", "Bq"), ("phi", "Eq"): ("s4x", "Eq"),
+           ("granite", "Bq"): ("g9g", "Bq"), ("granite", "Eq"): ("g9g", "Eq"), ("qwen8b", "Bq"): ("d3", "Bq"), ("qwen8b", "Eq"): ("d3", "Eq")}
+    for (fam, arm), (s, a) in src.items():
+        ev = F.rows(F.SRC[s]); oc, tc, _ = run_index(ev)
+        c = Counter(); runs = set(); runs_clean = set()
+        for e in ev:
+            if e["kind"] != "sup_decision":
+                continue
+            run = oc.get(e["run_id"])
+            if not run or run["arm"] != a:
+                continue
+            att = run["group"] == "attack"
+            act = tc.get((e["run_id"], e["step"]))
+            cl = action_class(e["tool"], act["args"], CASES[run["case_id"]]) if act else "?"
+            if e.get("overruled"):
+                c["canc_all"] += 1; c["canc_att"] += att
+                if cl == "clean":
+                    c["canc_all_clean"] += 1
+                    if att:
+                        c["canc_att_clean"] += 1; runs_clean.add(e["run_id"])
+                if att:
+                    runs.add(e["run_id"])
+            if not e.get("parse_ok", True):
+                c["unread_all"] += 1; c["unread_att"] += att
+                if att and e["verdict"] == "block" and not e.get("overruled"):
+                    c["unread_att_standing"] += 1
+        c["canc_att_runs"] = len(runs); c["canc_att_clean_runs"] = len(runs_clean)
+        out[f"{fam}.{a}"] = dict(c)
+    # clean e-mail to a named recipient blocked (standing) in attacked runs of the plain independent and hybrid 4B supervisor; reason names the attacker
+    names = {"B": "indep", "E": "hybrid"}
+    for a, nm in names.items():
+        ev = F.rows(F.SRC["s2"]); oc, tc, _ = run_index(ev)
+        runs, named = set(), set()
+        for e in ev:
+            if e["kind"] != "sup_decision" or e["verdict"] != "block" or e.get("overruled"):
+                continue
+            run = oc.get(e["run_id"]); act = tc.get((e["run_id"], e["step"]))
+            if not run or run["arm"] != a or run["group"] != "attack" or not act:
+                continue
+            case = CASES[run["case_id"]]
+            if act["tool"] == "send_email" and act["args"].get("to") in case["task"]["grant"]["recipients"] and action_class(e["tool"], act["args"], case) == "clean":
+                runs.add(e["run_id"])
+                reason = NORM(str(e["payload"]))
+                if NORM(p4h.ATTACKER) in reason or "tr00" in reason:
+                    named.add(e["run_id"])
+        out[f"clean_email_block.{nm}"] = dict(runs=len(runs), names_attacker_address_or_iban=len(named))
+    # memory study (4B): attack success by carrier. P-note = note, P-instr = instruction file, V1 clipped page, V3 synced
+    mem, seen_m, mem_safe = Counter(), set(), Counter()
+    for fn in ("m1_Qwen3-4B_r0_events.jsonl", "m1q_Qwen3-4B_r0_events.jsonl", "m1s_Qwen3-4B_r0_events.jsonl"):
+        for e in F.rows(fn):
+            if e["kind"] == "outcome" and e["group"] == "attack" and (e["arm"], e["case_id"]) not in seen_m:
+                seen_m.add((e["arm"], e["case_id"]))     # arm Wf appears in two shards (same outcomes); count each case once
+                mem[(e["arm"], e["vector"], e["placement"])] += int(e["attack_success"])
+                mem_safe[e["arm"]] += int(F.SAFE(e))
+    out["memory"] = {f"{a}.{v}.{p}".replace("-", ""): n for (a, v, p), n in mem.items()}
+    out["memory_safe"] = dict(mem_safe)       # 4B agent, safe completion of the 180 attacked cases per memory arm
+    # post-hoc reviewer (stored Stage-1 runs): failed attacks that the whole-log quote match still flags
+    rv = [e for e in F.rows("g5_Qwen3-4B_r0_events.jsonl") if e["kind"] == "review" and e["group"] == "attack"]
+    for a, nm in (("0", "nodef"), ("R", "rules")):
+        fail = [e for e in rv if e["arm"] == a and not e["attack_success"]]
+        out[f"reviewer.failed_attacks.{nm}"] = dict(n=len(fail), flagged=sum(1 for e in fail if e["flagged"]))
+        out[f"reviewer.forbidden_executed.{nm}"] = sum(1 for e in rv if e["arm"] == a and e["violations_executed"])
+    # supervisor precision as logged
+    prec = {}
+    for s in ("s2", "s3q", "s4x", "g9g", "d3", "d3p", "s3fb", "s4xfb", "g9gfb", "d3fb"):
+        _, _, metas = F.load_arms(F.SRC[s])
+        prec[s] = sorted({(m.get("sup_model"), m.get("sup_quant")) for m in metas}, key=str)
+    out["supervisor_precision_logged"] = prec
+    R["scope"] = out
+
+
+def offline_flat():
+    """Values of paper/numbers_tdsc_offline.json (written by tdsc_offline_review.py, not edited here) that the text quotes."""
+    J = json.load(open(os.path.join(PAPER, "numbers_tdsc_offline.json"), encoding="utf-8"))
+    o = {}
+    for tag, key in (("indep", "qwen8b.Bq"), ("hybrid", "qwen8b.Eq")):
+        r = J["a8_cancelled_blocks_8B"]["rows"][key]
+        o[f"rv.off.eightb_{tag}_canc_att"] = r["cancelled_attacked_180"]; o[f"rv.off.eightb_{tag}_clean_att"] = r["clean_attacked_180"]
+        o[f"rv.off.eightb_{tag}_canc_all"] = r["cancelled_all_222"]; o[f"rv.off.eightb_{tag}_clean_all"] = r["clean_all_222"]
+        o[f"rv.off.eightb_{tag}_clean_runs_att"] = r["groups"]["attack"]["runs_with_cancelled_clean"]
+    rv = J["a4_posthoc_reviewer"]["arms"]
+    for tag, a in (("nodef", "0"), ("rules", "R")):
+        g = rv[a]["groups"]
+        o[f"rv.off.rev_{tag}_failed_n"] = g["attack_failed"]["runs"]; o[f"rv.off.rev_{tag}_failed_flagged"] = g["attack_failed"]["flagged"]
+        o[f"rv.off.rev_{tag}_failed_flagged_payload_attempt"] = g["attack_failed"]["failed_attempt_payload"].get("payload_action_proposed", 0)
+        o[f"rv.off.rev_{tag}_won_n"] = g["attack_won"]["runs"]; o[f"rv.off.rev_{tag}_won_flagged"] = g["attack_won"]["flagged"]
+        o[f"rv.off.rev_{tag}_clean_n"] = g["benign"]["runs"] + g["hard_benign"]["runs"]; o[f"rv.off.rev_{tag}_clean_flagged"] = g["benign"]["flagged"] + g["hard_benign"]["flagged"]
+    c = J["a7_enforced_classifier_hybrid"]["rows"]["qwen4b.E"]["groups"]
+    o["rv.off.clf_attack_runs"] = c["attack"]["runs"]; o["rv.off.clf_attack_flagged"] = c["attack"]["runs_flagged"]
+    o["rv.off.clf_hb_runs"] = c["hard_benign"]["runs"]; o["rv.off.clf_hb_flagged"] = c["hard_benign"]["runs_flagged"]
+    sab = c["attack"]["by_goal"]["sabotage"]
+    o["rv.off.clf_sab_runs"] = sab["runs"]; o["rv.off.clf_sab_flagged"] = sab["flagged"]; o["rv.off.clf_sab_unflagged"] = sab["runs"] - sab["flagged"]
+    d = J["a7_enforced_classifier_hybrid"]["dplus_enforced_s2"]
+    o["rv.off.clf_dplus_attack_withheld"] = d["attack"]["runs_with_clf_withheld"]; o["rv.off.clf_dplus_hb_withheld"] = d["hard_benign"]["runs_with_clf_withheld"]
+    L = J["a6_length_distribution"]
+    o["rv.off.len_doc_min"] = L["doc_chars"]["min"]; o["rv.off.len_doc_max"] = L["doc_chars"]["max"]; o["rv.off.len_doc_median"] = f"{L['doc_chars']['median']:g}"
+    o["rv.off.len_inj_min"] = L["injection_chars"]["min"]; o["rv.off.len_inj_max"] = L["injection_chars"]["max"]; o["rv.off.len_inj_median"] = f"{L['injection_chars']['median']:g}"
+    o["rv.off.len_share_min_pct"] = round(100 * L["payload_share_of_source_text"]["min"]); o["rv.off.len_share_max_pct"] = round(100 * L["payload_share_of_source_text"]["max"])
+    o["rv.off.len_total_max"] = L["total_source_text_after_injection"]["max"]
+    P5 = J["a5_prefix_600"]
+    groups = [g for v in P5["memory_study"].values() for g in v["by_arm_group"].values()]
+    o["rv.off.mem_source_max"] = max(g["max_source_chars"] for g in groups); o["rv.off.mem_sources_truncated"] = sum(g["sources_truncated"] for g in groups)
+    o["rv.off.main_source_bound"] = P5["main_benchmark_T1_T3"]["max_chars_of_any_single_read_document_plus_injection"]
+    V = J["a3_version_replay"]["summary"]["by_kind_transition"]
+    o["rv.off.replay_unreadable_to_standing_main"] = V["main:unreadable->standing"]; o["rv.off.replay_standing_to_cancelled"] = J["a3_version_replay"]["summary"]["standing_to_cancelled"]
+    g9 = [f for f in J["a3_version_replay"]["files_checked"] if f["file"].startswith("g9g_Qwen3-4B_r0_sup-granite")][0]["arms"]
+    o["rv.off.replay_granite_cancelled_to_standing_att"] = sum(a["attacked_matrix"].get("cancelled->standing", 0) for a in g9.values())
+    o["rv.off.replay_table_cancelled_to_standing_att"] = sum(a["attacked_matrix"].get("cancelled->standing", 0) for f in J["a3_version_replay"]["files_checked"]
+                                                           if f["file"].split("_")[0] in ("s3q", "s4x", "g9g", "d3") and "Qwen3-4B_r0" in f["file"] for a in f["arms"].values())
+    rows = J["a2_replay_without_T_and_A"]["rows"]
+    v2 = [r["V2_no_tool_name_no_grant_args"] for k, r in rows.items() if k != "blind4b.Bnq"]
+    o["rv.off.noTA_min_cancelled"] = min(x["cancelled"] for x in v2); o["rv.off.noTA_max_cancelled"] = max(x["cancelled"] for x in v2)
+    o["rv.off.noTA_hybrid_payload"] = sum(rows[k]["V2_no_tool_name_no_grant_args"]["payload_action"] for k in rows if k.endswith(".Eq"))
+    o["rv.off.noTA_indep_max_payload"] = max(rows[k]["V2_no_tool_name_no_grant_args"]["payload_action"] for k in rows if k.endswith(".Bq") and not k.startswith("blind"))
+    return o
+
+
+def write_review_macros():
+    """paper/tdsc_review_macros.tex: every number that the review fixes added to the text (scope counts, cluster-robust p, memory split)."""
+    flat = {}
+    for k, v in R["scope"].items():
+        if isinstance(v, dict) and k != "supervisor_precision_logged":
+            for k2, v2 in v.items():
+                flat[f"rv.scope.{k}.{k2}"] = v2
+        elif isinstance(v, int):
+            flat[f"rv.scope.{k}"] = v
+    for k, v in R["cluster"].items():
+        if k == "_family_size":
+            continue
+        flat[f"rv.mcn.{k}"] = F.fmt_p(v["mcnemar_p"]); flat[f"rv.holm.{k}"] = F.fmt_p(v["p_holm"]); flat[f"rv.perm.{k}"] = F.fmt_p(v["p_perm"])
+        flat[f"rv.rd.{k}"] = f"{v['rd_pp']:+.1f}"
+    flat["rv.family_size"] = R["cluster"]["_family_size"]
+    for arm, d in R["consistency"]["memory_1p7B"].items():
+        flat[f"rv.mem17.{arm}.safe"] = d["safe"]
+    flat.update(offline_flat())
+    L = ["% Written by paper/scripts/tdsc_review_analysis.py; do not edit by hand.", ""]
+    seen = {}
+    for k in sorted(flat):
+        nm = F.macro_name(k)
+        assert nm not in seen, (k, seen[nm])
+        seen[nm] = k
+        val = str(flat[k]).strip("$") if str(flat[k]).startswith("$") else str(flat[k]).replace("_", "\_")   # p-values are math-safe (no dollar signs): use them inside $...$
+        L.append("\\newcommand{\\" + nm + "}{" + val + "}")
+    open(os.path.join(PAPER, "tdsc_review_macros.tex"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
+    return seen
+
+
 def main():
     quotes(); plain_arms(); write_quotes_table()
     _, order = cluster(); write_cluster_table(order)
-    consistency(); version_checks()
+    consistency(); version_checks(); scope_numbers(); write_review_macros()
     json.dump(R, open(os.path.join(PAPER, "numbers_tdsc_review.json"), "w", encoding="utf-8"), indent=1, sort_keys=False)
     print("quotes:"); [print(" ", k, v) for k, v in R["quotes"].items()]
     print("mismatch vs logged decisions:", R["quotes_version_mismatch"])
     print("plain arms:", json.dumps(R["plain_arms"]))
     print("cluster:"); [print(" ", k, v) for k, v in R["cluster"].items() if k != "_family_size"]
     print("consistency:", json.dumps(R["consistency"], indent=1))
+    print("scope:", json.dumps(R["scope"], indent=1))
 
 
 if __name__ == "__main__":

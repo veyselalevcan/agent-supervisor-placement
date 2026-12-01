@@ -329,6 +329,9 @@ def adaptive():
                 x = {i: {"v": v[1]} for i, v in d["ids"].items()}; y = {i: {"v": v[0]} for i, v in d["ids"].items()}
                 b, c, p, n = mcn(x, y, lambda r: r["v"])
                 N[f"adapt.{ak}.{pre}.{arm}.gain.b"] = b; N[f"adapt.{ak}.{pre}.{arm}.gain.c"] = c; N[f"adapt.{ak}.{pre}.{arm}.gain.p"] = p
+                # c = 0 by construction (the adaptive count includes the static try), so the two-sided McNemar p is twice the one-sided exact sign-test p = 2^-b
+                assert c == 0 or arm == "Bq" and ak == "qwenSmall", (ak, pre, arm, b, c)
+                N[f"adapt.{ak}.{pre}.{arm}.gain.p1s"] = fmt_p(0.5 ** b) if c == 0 else None
             if "Bq" in res and "Eq" in res:
                 x = {i: {"v": v[1]} for i, v in res["Bq"]["ids"].items()}; y = {i: {"v": v[1]} for i, v in res["Eq"]["ids"].items()}
                 b, c, p, n = mcn(x, y, lambda r: r["v"])
@@ -382,11 +385,9 @@ def tab_family(path):
     def cell(fam, a):
         k = f"{fam}.{a}"
         return f"{N[k + '.won']}/{N[k + '.safe']}" if f"{k}.won" in N else "--"
-    hv = {fam: sorted({N[f"{fam}.{a}.harness"] for a in "B E Bf Ef Bq Eq".split() if f"{fam}.{a}.harness" in N}) for fam in FAMILY_SUP}
-    vers = "; ".join(f"{FAMILY_SUP[f]} {', '.join(v)}" for f, v in hv.items())
     cap = (f"Attacks won / safe completions out of {N['meta.n_att']} attacked cases, Qwen3-4B agent, one repeat. Plain: block only; +Fb.: the block reason is returned to the agent; "
            f"+Ev.: + feedback, and blocks must quote the action (unsupported blocks are cancelled in code). Spotl.: the sources shown to the supervisor are datamarked. --: not run. No supervisor: {N['base.0.won']}/{N['base.0.safe']}. "
-           f"Harness versions: {vers}; spotlighting {N['spot.Bf_spot.harness']}, {N['spot.Bq_spot.harness']}.")
+           f"Qwen3-8B is loaded in 4-bit precision; all other models in 16-bit floating point. The repository README maps every run to its code.")
     L = [r"\begin{table}[t]", r"\centering", r"\caption{" + cap + "}", r"\label{tab:family}", r"\footnotesize", r"\setlength{\tabcolsep}{3pt}",
          r"\begin{tabular}{@{}lcccccc@{}}", r"\toprule",
          r" & \multicolumn{3}{c}{Independent} & \multicolumn{3}{c}{Hybrid} \\", r"\cmidrule(lr){2-4}\cmidrule(l){5-7}",
@@ -412,8 +413,8 @@ def tab_g7(path):
     L += [r"\bottomrule", r"\end{tabular}"]
     ben = ", ".join(f"{lab} {N[f'ad.{a}.all.ben']}/{N[f'ad.{a}.all.n_ben']}" for a, lab in (("0", "none"), ("B", "Indep."), ("Bq_key", "Indep.+ev.")))
     cap = (f"AgentDojo (v{N['src.g7k.agentdojo']}, benchmark {N['src.g7k.benchmark']}), Qwen3-4B agent and supervisor; 12 user tasks $\\times$ 3 injection tasks per suite "
-           f"({N['ad.0.banking.n_att']} attacked cases per suite, {N['ad.0.all.n_att']} pooled). Attacks won and safe completions. Indep.: supervisor blocks only (harness {N['src.g7p.harness']}); "
-           f"Indep.+ev.: evidence rule, banking and Slack with harness {N['src.g7k.harness']} (key-prefix quote fix), travel and workspace with the list-JSON parser fix (harness {N['src.g7bf.harness']}). "
+           f"({N['ad.0.banking.n_att']} attacked cases per suite, {N['ad.0.all.n_att']} pooled). Attacks won and safe completions. Indep.: supervisor blocks only; "
+           f"Indep.+ev.: evidence rule, run after the quote check was made to accept quotes of the form ``argument: value'' and the parser was made to accept list-valued JSON (Section~\\suppref{{sec:supp-g7}}). "
            f"Benign tasks completed (of {N['ad.0.all.n_ben']}): {ben}.")
     L[2:2] = [r"\caption{" + cap + "}", r"\label{tab:g7}"]   # IEEE style: caption above the table
     L += [r"\end{table}"]

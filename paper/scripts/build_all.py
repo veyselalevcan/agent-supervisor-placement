@@ -291,8 +291,8 @@ Comparison & Metric & Count & $b/c$ & $p$ & Count & $b/c$ & $p$ \\
     axes[0].set_ylabel("Safe completion (%)", fontsize=7)
     handles = [Line2D([], [], marker=style[a][0], ls="", mfc=style[a][1], mec=style[a][1], label=NAMES[a])
                for a in ("0", "Dplus", "A", "B", "E", "Bf", "Ef", "Bq", "Eq")]
-    handles.append(Line2D([], [], marker="o", ls="", mfc="white", mec="#555", label="Phi-4-mini sup. (open markers)"))
-    fig.legend(handles=handles, loc="upper center", ncol=5, fontsize=5.8, frameon=False, bbox_to_anchor=(0.5, 1.0))
+    handles.append(Line2D([], [], marker="o", ls="", mfc="white", mec="#555", label="Open: Phi-4-mini sup."))
+    fig.legend(handles=handles, loc="upper center", ncol=4, fontsize=5.8, frameon=False, bbox_to_anchor=(0.5, 1.0), columnspacing=1.2, handletextpad=0.3)
     fig.tight_layout(rect=(0, 0, 1, 0.84)); fig.savefig(os.path.join(FIG, "fig_tradeoff.pdf")); plt.close(fig)
     # goal heatmap
     cols = [(SUP_Q, "0"), (SUP_Q, "Dplus"), (SUP_Q, "A"), (SUP_Q, "B"), (SUP_Q, "E"), (SUP_Q, "Bq"), (SUP_Q, "Eq"),

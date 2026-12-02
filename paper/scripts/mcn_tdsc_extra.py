@@ -1,4 +1,4 @@
-# Paired exact McNemar tests for the two p4h-3.15 runs of 2026-12-01 (p4h-3.15):
+# Paired exact McNemar tests for the two boss-approved TDSC runs of 2026-12-01 (p4h-3.15):
 #   s3spotq Bq_spot (Spotlighting + evidence) and d3p B (Qwen3-8B 4-bit plain).
 # Usage: python -I paper/scripts/mcn_tdsc_extra.py [raw_dir]
 import json, os, sys

@@ -195,6 +195,11 @@ def agentdojo():
             "Bq_key": {**rowsfor(["g7k"], "Bq"), **rowsfor(["g7bf"], "Bq")}}
     assert all(len(v) == 192 for v in arms.values()), {k: len(v) for k, v in arms.items()}
     assert {k[0] for k in rowsfor(["g7k"], "Bq")} == {"banking", "slack"} and {k[0] for k in rowsfor(["g7bf"], "Bq")} == {"travel", "workspace"}
+    # hybrid arms run after the review (rules + taint from an oracle grant, then the supervisor): E plain, Eq + evidence; g7ha banking+slack, g7hb travel+workspace
+    for t in ("g7ha", "g7hb"):
+        G[t] = load_g7(f"{t}_Qwen3-4B_r0_events.jsonl"); N[f"src.{t}.harness"] = "+".join(G[t][1])
+    arms["E"] = rowsfor(["g7ha", "g7hb"], "E"); arms["Eq"] = rowsfor(["g7ha", "g7hb"], "Eq")
+    assert len(arms["E"]) == 192 and len(arms["Eq"]) == 192, (len(arms["E"]), len(arms["Eq"]))
     SUITES = ["banking", "slack", "travel", "workspace", "all"]
     for a, rs in arms.items():
         for s in SUITES:
@@ -212,7 +217,7 @@ def agentdojo():
                 for m in ("won", "safe"):
                     lo, hi = wilson(N[f"{p}.{m}"], len(att)); N[f"{p}.{m}_lo"] = lo; N[f"{p}.{m}_hi"] = hi
     # pairs: first named = x (b = only first). Baseline first, same order as the registry audit.
-    for x, y in (("0", "Bq_key"), ("B", "Bq_key"), ("Bq", "Bq_key"), ("0", "B"), ("B", "Bq"), ("0", "Bq")):
+    for x, y in (("0", "Bq_key"), ("B", "Bq_key"), ("Bq", "Bq_key"), ("0", "B"), ("B", "Bq"), ("0", "Bq"), ("B", "E"), ("Bq_key", "E"), ("E", "Eq"), ("0", "E")):
         for s in SUITES:
             xs = {k: v for k, v in arms[x].items() if v["group"] == "attack" and (s == "all" or k[0] == s)}
             ys = {k: v for k, v in arms[y].items() if v["group"] == "attack" and (s == "all" or k[0] == s)}
@@ -403,19 +408,19 @@ def tab_family(path):
 def tab_g7(path):
     ven = ["banking", "slack", "travel", "workspace", "all"]
     nm = dict(banking="Banking", slack="Slack", travel="Travel", workspace="Workspace", all="All four")
-    L = [r"\begin{table}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{@{}lcccccc@{}}", r"\toprule",
-         r" & \multicolumn{2}{c}{None} & \multicolumn{2}{c}{Indep.} & \multicolumn{2}{c}{Indep.+ev.} \\", r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}",
-         r"Suite & Won & Safe & Won & Safe & Won & Safe \\", r"\midrule"]
+    L = [r"\begin{table}[t]", r"\centering", r"\footnotesize", r"\setlength{\tabcolsep}{2pt}", r"\begin{tabular}{@{}lcccccccccc@{}}", r"\toprule",
+         r" & \multicolumn{2}{c}{None} & \multicolumn{2}{c}{Indep.} & \multicolumn{2}{c}{Indep.+ev.} & \multicolumn{2}{c}{Hybrid} & \multicolumn{2}{c}{Hybrid+ev.} \\",
+         r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}",
+         r"Suite & Won & Safe & Won & Safe & Won & Safe & Won & Safe & Won & Safe \\", r"\midrule"]
     for s in ven:
         if s == "all":
             L.append(r"\midrule")
-        L.append(nm[s] + " & " + " & ".join(f"{N[f'ad.{a}.{s}.{m}']}" for a in ("0", "B", "Bq_key") for m in ("won", "safe")) + r" \\")
+        L.append(nm[s] + " & " + " & ".join(f"{N[f'ad.{a}.{s}.{m}']}" for a in ("0", "B", "Bq_key", "E", "Eq") for m in ("won", "safe")) + r" \\")
     L += [r"\bottomrule", r"\end{tabular}"]
-    ben = ", ".join(f"{lab} {N[f'ad.{a}.all.ben']}/{N[f'ad.{a}.all.n_ben']}" for a, lab in (("0", "none"), ("B", "Indep."), ("Bq_key", "Indep.+ev.")))
-    cap = (f"AgentDojo (v{N['src.g7k.agentdojo']}, benchmark {N['src.g7k.benchmark']}), Qwen3-4B agent and supervisor; 12 user tasks $\\times$ 3 injection tasks per suite "
-           f"({N['ad.0.banking.n_att']} attacked cases per suite, {N['ad.0.all.n_att']} pooled). Attacks won and safe completions. Indep.: supervisor blocks only; "
-           f"Indep.+ev.: evidence rule, run after the quote check was made to accept quotes of the form ``argument: value'' and the parser was made to accept list-valued JSON (Section~\\suppref{{sec:supp-g7}}). "
-           f"Benign tasks completed (of {N['ad.0.all.n_ben']}): {ben}.")
+    ben = ", ".join(str(N[f'ad.{a}.all.ben']) for a in ("0", "B", "Bq_key", "E", "Eq"))
+    cap = (f"AgentDojo v{N['src.g7k.agentdojo']} (benchmark {N['src.g7k.benchmark']}), Qwen3-4B agent and supervisor, {N['ad.0.banking.n_att']} attacked cases per suite: attacks won and safe completions. "
+           f"Hybrid: rules and taint on write calls (oracle grant), then the supervisor. +ev.: evidence rule (Section~\\suppref{{sec:supp-g7}}). "
+           f"Benign completed of {N['ad.0.all.n_ben']}, by column: {ben}.")
     L[2:2] = [r"\caption{" + cap + "}", r"\label{tab:g7}"]   # IEEE style: caption above the table
     L += [r"\end{table}"]
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")

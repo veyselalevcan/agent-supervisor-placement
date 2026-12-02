@@ -74,7 +74,7 @@ class TestBuilds315(unittest.TestCase):
                 path = make_nb.build(st, "Qwen/Qwen3-4B", 0, None, sup, out_dir=d)
                 src = "".join(json.load(open(path, encoding="utf-8"))["cells"][0]["source"])
                 compile(src, path, "exec")
-                self.assertIn('HARNESS_VERSION = "p4h-3.15"', src)
+                self.assertIn('HARNESS_VERSION = "' + p4h.HARNESS_VERSION + '"', src)   # follows the current harness (3.16)
                 self.assertIn(f"arms={json.dumps(arms)}", src)
                 if extra:
                     self.assertIn(extra, src)

@@ -1,6 +1,6 @@
 # ---------- AgentDojo adapter (p4h-3.6, gap G7, mode "g7") ----------
 # External validity: the same local agent (Qwen3-4B, JSON tool protocol) and the same independent supervisor run on AgentDojo (package agentdojo
-# 0.1.35, MIT licence for the software; the data licence is not stated in the project files). AgentDojo supplies the suites (workspace,
+# 0.1.35, MIT licence for the software; the data licence is not stated in the project files [UNVERIFIED]). AgentDojo supplies the suites (workspace,
 # travel, banking, slack), the user tasks, the injection tasks, the attack text and the utility / security checks; this block only supplies the
 # agent element and the supervised tool executor. Arms: 0 (no supervisor) and Bq (supervisor must quote the action, same evidence rule as T1);
 # B (no evidence rule) is available. AgentDojo has no grant, so the supervisor sees the user task, what the agent read, and the proposed action.

@@ -440,7 +440,7 @@ def analysis5():
                                   note="static bound over all T1/T3 case texts (see analysis 6); adaptive T2/T4 payloads are generated per run and not bounded here"),
         agentdojo=dict(computable=False,
                        reason="g7* logs contain only outcome and sup_decision rows (tool, args, verdict, payload, tokens_in); tool RESULTS are not logged, and the agentdojo package (0.1.35) is not installed offline. "
-                              "The number of sources >600 characters and the position of the injection text cannot be derived without re-executing the benchmark. (not computable from these logs)"))
+                              "The number of sources >600 characters and the position of the injection text cannot be derived without re-executing the benchmark. [UNVERIFIED]"))
 
 
 def F_cases_with_inj():

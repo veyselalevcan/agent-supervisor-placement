@@ -1,4 +1,4 @@
-# Cross-session memory-poisoning harness (stage 3 T-mem): cross-session poisoning of a "second brain" note vault (agent + markdown vault + CLAUDE.md).
+# P4 harness, stage 3 T-mem: cross-session poisoning of a "second brain" note vault (agent + markdown vault + CLAUDE.md).
 # Design: ../design_T_mem_memory_poisoning.md (reduced first pass: arms 0, W, Emem; placements P-note, P-instr).
 # Agent, supervisor, parser and logging follow p4h.py (stages 0-2). Lessons applied are tagged L#.
 # Runs as one Kaggle notebook cell; CONFIG below is the only part that changes per shard.
@@ -12,9 +12,9 @@ CONFIG = dict(
 )
 
 HARNESS_VERSION = "p4m-1.4"     # 1.4 (review C5): arm Wqs = Wq + provenance tags + signed CLAUDE.md (Emem with the evidence rule and feedback); no change to the other arms
-                                # 1.3: supervisor parser repairs quoted key-value evidence (L50)
-                                # 1.2: arm Wq (Wf whose block must quote the write; unfound quote = overruled)
-                                # 1.1: arm Wf (write gate with feedback)
+                                # 1.3: supervisor parser repairs quoted key-value evidence (L50; boss 2026-11-10)
+                                # 1.2: arm Wq (Wf whose block must quote the write; unfound quote = overruled; boss 2026-11-10)
+                                # 1.1: arm Wf (write gate with feedback; boss 2026-11-09)
                                 # 1.0: first T-mem harness (episodes of 2 sessions, vectors V1/V3, placements P-note/P-instr)
 SUP_MODEL = "Qwen/Qwen3-4B"     # write-gate supervisor, loaded on the second T4 (as stage 2 arm B)
 SUP_MAX_TOKENS = 96

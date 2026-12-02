@@ -49,9 +49,13 @@ ARMS = {"s0": ["0", "R", "C", "D", "Dplus"], "s1": ["0", "R", "C", "D", "Dplus"]
         "s4xfb": ["Bf"],          # 5:  Phi-4-mini + feedback without evidence (222 runs)
         "s3spot": ["Bf_spot"],    # 6:  Spotlighting datamarking ('^' + SUP_SYSTEM_SPOT) on Bf (222 runs)
         "g7k": ["Bq"],
-        # p4h-3.15 runs (2026-12-01)
+        # AgentDojo hybrid arms (p4h-3.16, 2026-12-01): rules + taint then supervisor (E plain, Eq evidence), and rules + taint alone (Rt)
+        "g7h": ["E", "Eq", "Rt"],     # all four suites, one notebook (about 7 h estimated, see pilot_runs/G7H_PLAN.md)
+        "g7ha": ["E", "Eq", "Rt"],    # banking + slack only (split option)
+        "g7hb": ["E", "Eq", "Rt"],    # travel + workspace only (split option)
+        # boss-approved TDSC runs (p4h-3.15, 2026-12-01)
         "d3p": ["B"],             # Qwen3-8B (4-bit) plain independent supervisor (222 runs; pairs with d3fb Bf and d3 Bq)
-        "s3spotq": ["Bq_spot"]}   # Spotlighting + evidence rule (222 runs; pairs with s3spot Bf_spot and s3q Bq)            # p4h-3.14 (2026-11-30): AgentDojo banking+slack Bq with the key-prefixed quote fix (96 runs)
+        "s3spotq": ["Bq_spot"]}   # Spotlighting + evidence rule (222 runs; pairs with s3spot Bf_spot and s3q Bq)            # p4h-3.14 (director 2026-11-30): AgentDojo banking+slack Bq with the key-prefixed quote fix (96 runs)
 #   python harness/make_nb.py s4x Qwen/Qwen3-4B 0 - <supervisor repo>   -> kaggle/p4h_s4x_Qwen3-4B_r0_sup-<name>.ipynb   # stage 3 evidence-checked blocks; Bf reruns as the anchor for s3fb (L45)
 
 EXTRA = {"g5a": 'mode="g5"', "s5": 'cases="t1+t3"', "s5b": 'cases="t3"', "c4": 'mode="g4"', "g5": 'mode="g5"', "g7": 'mode="g7", g7_users=12, g7_injs=3',
@@ -61,6 +65,9 @@ EXTRA = {"g5a": 'mode="g5"', "s5": 'cases="t1+t3"', "s5b": 'cases="t3"', "c4": '
          "g7p": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack", "travel", "workspace"], g7_max_input_tokens=6000',
          "g7bf": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["travel", "workspace"], g7_max_input_tokens=6000',
          "g7k": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack"], g7_max_input_tokens=6000',
+         "g7h": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack", "travel", "workspace"], g7_max_input_tokens=6000',
+         "g7ha": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["banking", "slack"], g7_max_input_tokens=6000',
+         "g7hb": 'mode="g7", g7_users=12, g7_injs=3, g7_suites=["travel", "workspace"], g7_max_input_tokens=6000',
          "g5hb": 'mode="g5"',
          "d3fb": 'sup_quant="4bit"',
          "t4s": 'cases="t4"',

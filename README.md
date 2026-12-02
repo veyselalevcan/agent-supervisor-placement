@@ -8,6 +8,7 @@ Raw event logs are archived on Zenodo. Each data version contains every file of 
 |---|---|---|---|---|---|---|---|
 | v1 | 2026-11-26 | [10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265) | 89 | 22,716 | 242,950 | commit `52f298c` | Main study, blind supervisor, tolerant quote match, Granite-3.3-2B and 4-bit Qwen3-8B supervisors with the evidence rule, memory poisoning, adaptive attacker, process and OS-user isolation, post-hoc reviewer, AgentDojo (harness up to `p4h-3.12`) |
 | v2 | 2026-12-01 | [10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304) | 122 (+33) | 25,176 (+2,460) | 277,197 (+34,247) | commits `34d74a7` to `5ff511a` and later | Spotlighting (`s3spot`), feedback arms for Phi-4-mini, Qwen3-8B and Granite-3.3-2B (`s4xfb`, `d3fb`, `g9gfb`), stress cases (`t4s`), reviewer on benign runs (`g5hb`), AgentDojo additions (`g7p`, `g7bf`, `g7k`), plain Qwen3-8B supervisor (`d3p`) and Spotlighting with the evidence rule (`s3spotq`) (harness `p4h-3.13` to `p4h-3.15`); details in the section below |
+| v3 | 2026-12-02 | [10.5281/zenodo.24748420](https://doi.org/10.5281/zenodo.24748420) | 141 (+19) | 26,359 (+1,183) plus 280 `cc4` trials | 287,919 (+10,722) | commit `583e347` and later | Controls added after review: AgentDojo hybrid and hybrid + evidence (`g7ha`, `g7hb`), 4-bit Qwen3-4B supervisor (`cc1q`), equal-budget blind sampling for the adaptive attacker (`cc2s`), scripted split-value attacks (`cc3`), same-user isolation checks (`cc4`) (harness `p4h-3.16`) |
 
 ---
 
@@ -77,7 +78,7 @@ python -m unittest discover -s harness/tests
 *(AgentDojo adapter tests are skipped automatically if `agentdojo` is not installed; `proc_isolated` tests require `setuid` permissions.)*
 
 ### 2. Rebuild Paper Tables & Numbers from Raw Logs
-1. Download `llm_agent_supervisor_placement_raw_logs.zip` from Zenodo (first version [doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265); updated version [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304), which also contains the data v2 runs above).
+1. Download `llm_agent_supervisor_placement_raw_logs.zip` from Zenodo (first version [doi:10.5281/zenodo.24557265](https://doi.org/10.5281/zenodo.24557265); second version [doi:10.5281/zenodo.24715304](https://doi.org/10.5281/zenodo.24715304); current version [doi:10.5281/zenodo.24748420](https://doi.org/10.5281/zenodo.24748420), which contains all runs above).
 2. Verify checksums:
    ```bash
    sha256sum -c SHA256SUMS.txt

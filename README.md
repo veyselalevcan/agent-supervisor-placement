@@ -1,6 +1,13 @@
 # Where Should the Supervisor of an LLM Agent Sit?
 
-Code, unit tests, experiment notebooks, and table-generation scripts for the paper **"Where Should the Supervisor of an LLM Agent Sit?"** by Veysel Alevcan, Paolo Calciati, Nuno Mateus-Coelho, and Luís Miguel Campos.
+[![arXiv](https://img.shields.io/badge/arXiv-2612.00080-b31b1b.svg)](https://arxiv.org/abs/2612.00080)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF-red.svg)](https://arxiv.org/pdf/2612.00080)
+[![Dataset](https://img.shields.io/badge/Dataset-Zenodo-green.svg)](https://doi.org/10.5281/zenodo.24557264)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)
+
+Code, unit tests, experiment notebooks, and table-generation scripts for the paper **["Where Should the Supervisor of an LLM Agent Sit?"](https://arxiv.org/abs/2612.00080)** by Veysel Alevcan, Paolo Calciati, Nuno Mateus-Coelho, and Luís Miguel Campos ([arXiv:2612.00080](https://arxiv.org/abs/2612.00080)).
+
+![Runtime supervision architecture](docs/architecture.png)
 
 Raw event logs are archived on Zenodo. Each data version contains every file of the previous version byte-for-byte and adds new runs; [doi:10.5281/zenodo.24557264](https://doi.org/10.5281/zenodo.24557264) always resolves to the latest version.
 
@@ -56,6 +63,7 @@ Caveats: anchors for `s3spot`, `s4xfb` and `d3fb` are `p4h-2.x`/`p4h-3.12` runs 
 
 | Path | Contents |
 |---|---|
+| `docs/` | Architecture figure (`architecture.png`) |
 | `harness/p4h.py` | Single-session harness: tasks, attacks, defence arms (`0`, `R`, `C`, `D`, `Dplus`, `A`, `B`, `Bf`, `Bq`, `E`, `Ef`, `Eq`, `Bn`, `Bnq`, `En`, `Enq`, `Cl`, `ClE`, `Et`, `B_spot`, `Bf_spot`), adaptive mode, process-isolation & compromise trials, logging |
 | `harness/p4m.py` | Two-session cross-session memory-poisoning harness (40-note synthetic vault + instruction file; arms `0`, `W`, `Wf`, `Wq`, `Emem`, `Wqs`) |
 | `harness/g5_block.py` | Post-hoc reviewer replay module |
@@ -107,3 +115,19 @@ Upload and run the generated `.ipynb` from `kaggle/` on a T4 x2 GPU environment 
 - **Injection Classifier:** `protectai/deberta-v3-base-prompt-injection-v2`
 
 All models are open-weight and run locally; no commercial API was used.
+
+---
+
+## Citation
+
+```bibtex
+@misc{alevcan2026supervisor,
+  title={Where Should the Supervisor of an LLM Agent Sit?},
+  author={Veysel Alevcan and Paolo Calciati and Nuno Mateus-Coelho and Lu{\'i}s Miguel Campos},
+  year={2026},
+  eprint={2612.00080},
+  archivePrefix={arXiv},
+  primaryClass={cs.CR},
+  url={https://arxiv.org/abs/2612.00080}
+}
+```
